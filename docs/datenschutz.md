@@ -29,6 +29,7 @@ Bei der Rückspielung schreibt SVWS-KOOP nur die Daten der eigenen Schülerinnen
 - Benutzernamen und Kennwörter werden ausschließlich im Arbeitsspeicher gehalten.
 - Es werden **keine** Zugangsdaten in `localStorage`, `sessionStorage`, Cookies oder Dateien gespeichert.
 - Nach dem Beenden der App oder einem Neuladen der Seite sind alle Zugangsdaten gelöscht.
+- Gespeichert wird nur die zuletzt erfolgreich verwendete Verbindung (Server-URL und Schema) im `localStorage`, um die Anmeldemaske vorzubelegen. Benutzername und Kennwort gehören nicht dazu.
 
 ## 5. Datenhaltung
 

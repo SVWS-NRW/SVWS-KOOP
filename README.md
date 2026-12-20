@@ -68,7 +68,7 @@ npm run electron:dev   # Desktop-App lokal starten
 npm run release        # Version erhöhen, AppImage, Windows-Installer und Web-ZIP → release/, GitHub-Release-Entwurf
 ```
 
-Im Dev-Server laufen alle Anfragen an den SVWS-Server über einen Proxy (`/svws-proxy`), damit CORS und selbstsignierte Zertifikate nicht stören. Die Anmeldemaske lässt sich über eine `.env` vorbelegen, Vorlage: [.env.example](.env.example).
+Im Dev-Server laufen alle Anfragen an den SVWS-Server über einen Proxy (`/svws-proxy`), damit CORS und selbstsignierte Zertifikate nicht stören. Die Anmeldemaske lässt sich über eine `.env` vorbelegen, Vorlage: [.env.example](.env.example). Bei erreichbarem Server bietet die Maske die Schemata zur Auswahl an und merkt sich die zuletzt verwendete URL und das Schema, siehe [Verbindung](docs/verbindung.md).
 
 Projektstruktur (ADR 001, Abschnitt 2):
 
