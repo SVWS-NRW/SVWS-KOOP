@@ -162,6 +162,8 @@ export const HINWEIS_VORGABE_KOOP = 'Wert in der KOOP-DB im SVWS-Client als Vorg
 const VEREINHEITLICHEN_MERKMALE = new Set(['bezeichnung', ...Object.keys(GOST_FACH_MERKMALE)])
 export const HINWEIS_VEREINHEITLICHEN = 'Die Schulen sollten den Wert in ihren Datenbanken vereinheitlichen.'
 
+export const HINWEIS_KEIN_OBERSTUFENFACH = 'Das Fach ist nicht in allen Schulen ein Fach der Oberstufe.'
+
 function bewerte(feld: string): { schwere: Schwere, hinweis?: string } {
   if (VORGABE_KOOP_MERKMALE.has(feld)) return { schwere: 'warnung', hinweis: HINWEIS_VORGABE_KOOP }
   if (VEREINHEITLICHEN_MERKMALE.has(feld)) return { schwere: 'warnung', hinweis: HINWEIS_VEREINHEITLICHEN }
@@ -193,6 +195,8 @@ function vergleiche<T>(
   objektName: (key: string) => string,
   merkmale: Record<string, string>,
   korrektur?: (key: string, feld: string) => KorrekturBezug | undefined,
+  /** Wenn gesetzt und true für das Objekt, sind Abweichungen der Merkmale nur Warnungen */
+  nurWarnung?: (key: string, maps: Map<number, Map<string, T>>) => boolean,
 ): Abweichung[] {
   const maps = new Map<number, Map<string, T>>()
   for (const q of quellen) maps.set(q.nr, new Map(objekteJeSchule(q).map(o => [schluessel(o), o])))
@@ -212,9 +216,12 @@ function vergleiche<T>(
       const werte = quellen.map(q => (maps.get(q.nr)!.get(key) as Record<string, Wert>)[feld] ?? null)
       if (alleGleich(werte)) continue
       const bezug = korrektur?.(key, feld)
+      const bewertung = nurWarnung?.(key, maps)
+        ? { schwere: 'warnung' as const, hinweis: HINWEIS_KEIN_OBERSTUFENFACH }
+        : bewerte(feld)
       ergebnis.push({
         bereich, objekt: objektName(key), merkmal: titel,
-        ...bewerte(feld),
+        ...bewertung,
         werte: Object.fromEntries(quellen.map((q, i) => [q.nr, werte[i]])),
         korrigierbar: bezug !== undefined,
         korrektur: bezug,
@@ -263,8 +270,12 @@ export function pruefeKonsistenz(quellen: Quelldaten[]): Abweichung[] {
     ergebnis.push(...vergleicheMengen(quellen, 'klassen', k => `Klasse ${k} (Jahrgang ${jg})`, q => q.klassen[jg] ?? []))
   }
 
-  ergebnis.push(...vergleiche(quellen, 'faecher', q => q.faecher.filter(f => f.istOberstufenFach), f => f.kuerzel,
-    k => `Fach ${k}`, FACH_MERKMALE))
+  // Fächer, die in mindestens einer Schule zur Oberstufe gehören. Gehört ein Fach nicht in allen Schulen zur Oberstufe,
+  // sind Abweichungen der Merkmale nur Warnungen.
+  const oberstufenKuerzel = new Set(quellen.flatMap(q => q.faecher.filter(f => f.istOberstufenFach).map(f => f.kuerzel)))
+  ergebnis.push(...vergleiche(quellen, 'faecher', q => q.faecher.filter(f => oberstufenKuerzel.has(f.kuerzel)), f => f.kuerzel,
+    k => `Fach ${k}`, FACH_MERKMALE, undefined,
+    (key, maps) => [...maps.values()].some(m => !(m.get(key) as FachDaten).istOberstufenFach)))
 
   // Abiturjahrgänge der betroffenen Jahrgänge
   ergebnis.push(...vergleiche(quellen, 'abiturjahrgaenge', q => q.gostJahrgaenge, g => g.jahrgang,

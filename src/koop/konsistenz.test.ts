@@ -56,6 +56,18 @@ describe('pruefeKonsistenz', () => {
     expect(a[0]).toMatchObject({ merkmal: 'Unterrichtssprache', korrigierbar: false, schwere: 'warnung' })
   })
 
+  it('meldet Merkmale eines Fachs nur als Warnung, wenn es nicht in allen Schulen Oberstufenfach ist', () => {
+    const f = { kuerzel: 'D', kuerzelStatistik: 'D', bezeichnung: 'Deutsch', istFremdsprache: false, aufgabenfeld: '1', bilingualeSprache: null }
+    const a = pruefeKonsistenz([
+      schule(1),
+      schule(2, { faecher: [{ ...f, istOberstufenFach: false, kuerzelStatistik: 'DE' }] }),
+    ])
+    expect(a.filter(x => x.bereich === 'faecher').every(x => x.schwere === 'warnung')).toBe(true)
+    expect(a.some(x => x.bereich === 'faecher')).toBe(true)
+    // Fach nirgends Oberstufenfach: keine Meldung
+    expect(pruefeKonsistenz([schule(1, { faecher: [{ ...f, istOberstufenFach: false }] }), schule(2, { faecher: [] })])).toEqual([])
+  })
+
   it('meldet fehlende Klassen und Fächer, aber keine Erzieherarten', () => {
     const a = pruefeKonsistenz([
       schule(1),
